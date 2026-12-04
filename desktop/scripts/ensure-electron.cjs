@@ -4,6 +4,9 @@
  * npm's allow-scripts gate (and extract-zip quirks) can leave Electron without
  * path.txt / a complete dist/. This helper finishes the install from cache or
  * by re-running electron's installer, then verifying the binary exists.
+ *
+ * No-ops on Vercel / CI web builds — Electron is desktop-only and must not
+ * fail `npm install` for the Next.js preview deploy.
  */
 
 const { spawnSync } = require('node:child_process')
@@ -11,10 +14,24 @@ const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
 
+if (process.env.VERCEL || process.env.ELECTRON_SKIP_BINARY_DOWNLOAD === '1') {
+  process.exit(0)
+}
+
 const electronRoot = path.join(__dirname, '..', '..', 'node_modules', 'electron')
+if (!fs.existsSync(electronRoot)) {
+  // DevDependency omitted (e.g. production npm ci --omit=dev on a server).
+  process.exit(0)
+}
+
 const dist = path.join(electronRoot, 'dist')
 const pathTxt = path.join(electronRoot, 'path.txt')
-const platformPath = 'Electron.app/Contents/MacOS/Electron'
+const platformPath =
+  process.platform === 'darwin'
+    ? 'Electron.app/Contents/MacOS/Electron'
+    : process.platform === 'win32'
+      ? 'electron.exe'
+      : 'electron'
 const binary = path.join(dist, platformPath)
 
 function ok() {
@@ -32,7 +49,7 @@ if (fs.existsSync(installJs)) {
   spawnSync(process.execPath, [installJs], { stdio: 'inherit', env: process.env })
 }
 
-if (!ok()) {
+if (!ok() && process.platform === 'darwin') {
   // Fallback: unzip from electron's cache if present (macOS).
   const cacheRoot = path.join(os.homedir(), 'Library', 'Caches', 'electron')
   let zip = null
@@ -57,6 +74,14 @@ if (!ok()) {
 }
 
 if (!ok()) {
+  // Soft-fail when invoked from postinstall so web installs stay green.
+  // `npm run desktop` still calls this and will surface the hard error.
+  if (process.env.npm_lifecycle_event === 'postinstall') {
+    console.warn(
+      '[ensure-electron] Electron binary missing (ok for web/Vercel). Desktop: npm approve-scripts electron && npm rebuild electron',
+    )
+    process.exit(0)
+  }
   console.error(
     '[ensure-electron] Electron binary still missing. Run: npm approve-scripts electron && npm rebuild electron',
   )
