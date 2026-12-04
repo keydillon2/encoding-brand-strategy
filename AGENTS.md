@@ -22,7 +22,8 @@ Dillon owns this repo and decides what ships. These rules keep the loop safe:
 chat -> code change -> branch -> pull request -> Vercel preview -> Dillon merges.
 
 ## Git and GitHub
-1. **Never push to `main`.** GitHub enforces this: `main` only accepts pull requests.
+1. **Never push to `main`.** GitHub requires a pull request for `main`. Admins can still
+   bypass it for emergency recovery, so this rule is on you: always use a branch and a PR.
 2. **One feature branch per change.** Branch from `main` (`feat/...`, `fix/...`, `chore/...`),
    commit there, push, and open a pull request with `gh pr create`.
 3. **Run the checks before every commit:** `npm run lint` and `npm run build` must pass.
