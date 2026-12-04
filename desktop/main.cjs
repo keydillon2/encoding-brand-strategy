@@ -1,6 +1,6 @@
 'use strict'
 
-const { app, BrowserWindow, dialog, ipcMain, nativeImage } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, nativeImage, session } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { buildMenu } = require('./menu.cjs')
@@ -86,9 +86,27 @@ function createWindow() {
 </style></head>
 <body><main>
   <h1>Brand Kit</h1>
-  <p>Starting local server…</p>
+  <p>Starting the local Brand Kit engine…</p>
 </main></body></html>`),
   )
+}
+
+function configureDownloads() {
+  const downloadsDir = app.getPath('downloads')
+  try {
+    session.defaultSession.setDownloadPath(downloadsDir)
+  } catch (err) {
+    bootLog(`setDownloadPath failed: ${err?.message || err}`)
+  }
+
+  session.defaultSession.on('will-download', (_event, item) => {
+    const name = item.getFilename() || 'brand-kit.zip'
+    const target = path.join(downloadsDir, name)
+    item.setSavePath(target)
+    item.once('done', (_e, state) => {
+      bootLog(`download ${state}: ${target}`)
+    })
+  })
 }
 
 async function showBootError(err) {
@@ -121,14 +139,19 @@ async function boot() {
   try {
     registerIpc()
     buildMenu()
+    configureDownloads()
 
     const smokeUpdate = process.argv.includes('--smoke-update')
     if (!mainWindow) createWindow()
 
-    bootLog(`starting server (packaged=${app.isPackaged}) resources=${process.resourcesPath}`)
+    // Honest boot: this is a desktop shell around a bundled local Node engine
+    // (Next standalone) so PDF → zip can run offline. Not a remote Vercel tab.
+    bootLog(
+      `starting local Brand Kit engine (packaged=${app.isPackaged}) resources=${process.resourcesPath}`,
+    )
     const { url, child } = await ensureServer()
     nextChild = child
-    bootLog(`server ready → ${url}`)
+    bootLog(`engine ready → ${url}`)
     await mainWindow.loadURL(url)
     mainWindow.show()
     mainWindow.focus()

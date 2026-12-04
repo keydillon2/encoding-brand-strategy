@@ -116,13 +116,15 @@ async function checkForUpdates({ silent = false } = {}) {
       await dialog.showMessageBox(parentWindow(), {
         type: 'info',
         title: 'Check for Updates',
-        message: 'Development build — updates are not published from this mode.',
+        message: 'Development build — app updates are not published from this mode.',
         detail:
           `Running Brand Kit ${version} from source.\n\n` +
-          'Packaged releases publish to GitHub Releases. After you install a .dmg/.zip ' +
-          'build, App menu → Check for Updates… will query those releases via electron-updater.\n\n' +
-          'Signing / notarization: a paid Apple Developer ID is required for Gatekeeper-clean ' +
-          'distribution. Until CI has those credentials, first open may need right-click → Open.',
+          'What Check for Updates covers:\n' +
+          '• Desktop shell (.app) → GitHub Releases via electron-updater (after you install a packaged build).\n' +
+          '• Catalog/CMS content → Sanity (zpznp62m), not this menu.\n' +
+          '• Vercel hosts the web preview/site only — it does not ship the Mac binary.\n\n' +
+          'Signing / notarization: Apple Developer ID needed for Gatekeeper-clean installs. ' +
+          'Until then, first open may need right-click → Open.',
         buttons: ['OK'],
       })
     }

@@ -8,15 +8,25 @@ installed Mac app: dock icon, window title, native menu bar, and
 
 | Layer | Role |
 | --- | --- |
-| `desktop/main.cjs` | Electron main process, window chrome, single-instance lock |
+| `desktop/main.cjs` | Electron main process, window chrome, Downloads path, single-instance lock |
 | `desktop/menu.cjs` | macOS app menu (About, Check for Updates…, Hide, Quit) |
-| `desktop/updater.cjs` | `electron-updater` → GitHub Releases |
-| `desktop/server.cjs` | Starts Next (`next dev` locally, standalone server when packaged) |
+| `desktop/updater.cjs` | `electron-updater` → GitHub Releases (**app binary only**) |
+| `desktop/server.cjs` | Starts the **bundled local** Next engine (`next dev` in source; standalone when packaged) |
 | `desktop/preload.cjs` | Thin, sandboxed bridge (`window.brandKitDesktop`) |
-| Next app | Existing Brand Kit UI + `POST /api/brand-kit` (Sanity project stays `zpznp62m`) |
+| Next app | Brand Kit UI + `POST /api/brand-kit` PDF→zip (Sanity project stays `zpznp62m`) |
+
+### Why a local engine starts
+
+Brand Kit is a real Mac app (Electron), not a bookmark to Vercel. PDF parsing and
+zip packaging need a Node runtime (`pdf-parse` / `pdfjs-dist`). The shell boots a
+**bundled Next standalone server on 127.0.0.1** next to the `.app` — same machine,
+no cloud round-trip for generate. The splash “Starting the local Brand Kit
+engine…” is that boot, not a remote website.
 
 Dev loads `http://127.0.0.1:3847/brand-kit` (override with `BRAND_KIT_PORT`).
-Packaged builds ship the Next **standalone** server under `Contents/Resources/next`.
+Packaged builds ship the Next **standalone** server under `Contents/Resources/next`
+(including `pdfjs-dist` workers). Generated zips save to the user’s **Downloads**
+folder via Electron’s download path.
 
 ## Run locally (Mac)
 
@@ -54,27 +64,32 @@ to `/Applications`.
 
 ## What “Check for Updates…” does today
 
-1. **Dev / `npm run desktop`**  
-   Shows a dialog: you’re on a development build; updates are not published from
-   this mode. Explains the GitHub Releases path and the signing gap.
+**Scope (intentional):**
 
-2. **Packaged `.app` from `desktop:dist`**  
-   Runs `electron-updater` against GitHub Releases on
-   `keydillon2/encoding-brand-strategy`.  
-   - Update available → prompt to download → prompt to relaunch.  
-   - Up to date → confirmation dialog.  
-   - No releases / network error → clear error dialog.
+| Piece | How it updates |
+| --- | --- |
+| Desktop `.app` / shell | GitHub Releases via `electron-updater` (this menu) |
+| Catalog / CMS content | Sanity (`zpznp62m`) — edit in Studio, not this menu |
+| Web preview / production site | Vercel (PRs → preview; `main` → production). **Does not host the Mac binary.** |
+
+1. **Dev / `npm run desktop`**  
+   Dialog: development build; app updates aren’t published from source mode.
+
+2. **Packaged `.app`**  
+   `electron-updater` checks GitHub Releases on `keydillon2/encoding-brand-strategy`.  
+   Update available → download → relaunch. Up to date / errors → clear dialogs.
 
 3. **Background**  
-   Packaged apps also perform a quiet check a few seconds after launch (only
-   prompts when an update exists).
+   Packaged apps quietly check a few seconds after launch (prompts only when an
+   update exists).
 
-Publishing a release (once you’re ready):
+Publishing a desktop release (once you’re ready):
 
 ```sh
 # after desktop:dist, with GH credentials that can create releases
 npx electron-builder --mac --publish always
 ```
+
 
 ## Signing & notarization (blocked without Dillon)
 
