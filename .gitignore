@@ -19,6 +19,9 @@
 
 # production
 /build
+/desktop-dist/
+/dist/
+/.artifacts/
 
 # misc
 .DS_Store

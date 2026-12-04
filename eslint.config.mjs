@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Electron main process is plain CommonJS (require) by design:
+    "desktop/**/*.cjs",
+    "desktop-dist/**",
   ]),
 ]);
 

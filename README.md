@@ -26,6 +26,17 @@ npm run dev
 - Brand Kit (PDF → Markdown zip): http://localhost:3000/brand-kit
 - Studio (content editor): http://localhost:3000/studio
 
+## Brand Kit desktop (Mac)
+
+Electron shell with a native menu and **Check for Updates…**. Details:
+[desktop/README.md](./desktop/README.md).
+
+```sh
+npm install
+npm run desktop          # opens Brand Kit in an Electron window (boots Next on :3847)
+npm run desktop:dist     # builds a .dmg/.zip under desktop-dist/
+```
+
 ## Content
 
 Sanity project `zpznp62m`, with datasets `development` and `production`.

@@ -2,13 +2,24 @@
   "name": "encoding-brand-strategy",
   "version": "0.1.0",
   "private": true,
+  "description": "Encoding Brand Strategy — catalog and Brand Kit desktop app",
+  "author": "Dillon Key",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node desktop/scripts/ensure-electron.cjs",
+    "desktop": "node desktop/scripts/ensure-electron.cjs && electron .",
+    "desktop:dev": "npm run desktop",
+    "desktop:smoke-update": "node desktop/scripts/ensure-electron.cjs && electron . --smoke-update",
+    "desktop:prepare": "npm run build && node desktop/scripts/prepare-next-standalone.cjs",
+    "desktop:dist": "npm run desktop:prepare && electron-builder --mac",
+    "desktop:dir": "npm run desktop:prepare && electron-builder --mac --dir"
   },
   "dependencies": {
+    "electron-updater": "6.6.2",
     "jszip": "^3.10.2",
     "next": "16.5.0",
     "next-sanity": "^13.5.2",
@@ -25,9 +36,68 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "39.2.3",
+    "electron-builder": "26.0.12",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "build": {
+    "appId": "com.encoding.brandkit",
+    "productName": "Brand Kit",
+    "copyright": "Copyright © Dillon Key",
+    "directories": {
+      "output": "desktop-dist",
+      "buildResources": "desktop/icons"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json",
+      "!desktop/scripts/**/*",
+      "!desktop/README.md",
+      "!**/{.next,desktop-dist,out,coverage}/**"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "next"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "desktop/icons/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "identity": null
+    },
+    "dmg": {
+      "title": "Brand Kit"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "keydillon2",
+        "repo": "encoding-brand-strategy"
+      }
+    ]
+  },
+  "allowScripts": {
+    "electron@39.2.3": true
   }
 }
