@@ -16,6 +16,21 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+# What this repo is
+
+encoding-brand-strategy is the public index/catalog of Dillon's apps. It is not a
+copy of the personal site (dillonkey.com, Vercel project `dillon-portfolio`, Sanity
+`7sgn2ssa`) and not a monorepo — it lists apps and does not run them.
+
+Each app lives in its own repo (`signal-desk` is the pattern: own repo, GitHub
+Actions release). Web apps get their own Vercel project on the same team; desktop
+apps don't. An app gets its own new Free Sanity project only if it needs an editor;
+never add datasets to `zpznp62m` (the plan allows 2, and both are already used).
+
+Planned next step: extend the `project` schema with status (`idea` / `building` /
+`live`), kind (`web` / `desktop`), `repoUrl`, `liveUrl`, and stack, and add
+`/apps/[slug]`.
+
 # Working rules for Grok Build (and any coding agent)
 
 Dillon owns this repo and decides what ships. These rules keep the loop safe:
@@ -40,11 +55,13 @@ chat -> code change -> branch -> pull request -> Vercel preview -> Dillon merges
   or any domain/DNS settings.
 
 ## Sanity
-- Project `zpznp62m` ("Encoding Brand Strategy"). Datasets: `development` (local + previews)
-  and `production` (live site).
+- The only Sanity project for this app is `zpznp62m` ("Encoding Brand Strategy").
+  Datasets: `development` (local and Vercel previews) and `production` (after merge to `main`).
+- **Never create a new Sanity project.** Never run `sanity init` or scaffold a standalone
+  `studio/` package. The studio is already embedded at `/studio`, with schema in
+  `sanity/schemaTypes`.
 - **Use the `development` dataset** for any content you create, seed, or test.
   Write to `production` only when Dillon explicitly asks for that specific change.
-- Schema lives in `sanity/schemaTypes`. Make new fields optional so pages still render
-  when they are empty.
-- Never modify or delete Sanity project `7sgn2ssa` (Dillon's portfolio).
-- Studio runs at `/studio` in this app.
+- Make new schema fields optional so pages still render when they are empty.
+- Never modify, delete, or point config at Sanity project `7sgn2ssa` (Dillon's portfolio)
+  or `g0clfu2u` (deleted duplicate).
