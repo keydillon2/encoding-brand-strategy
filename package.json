@@ -1,0 +1,30 @@
+{
+  "name": "encoding-brand-strategy",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "next-sanity": "^13.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "^6.27.0",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "@sanity/client": "^8.17.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

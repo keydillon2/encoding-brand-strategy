@@ -1,0 +1,8 @@
+---
+description: Branch, PR, and preview workflow for this repo
+alwaysApply: true
+---
+Follow AGENTS.md at the repo root. In short: work on a feature branch, run `npm run lint`
+and `npm run build` before committing, push and open a PR with `gh pr create`, share the
+Vercel preview link, and let Dillon merge. Never push to `main`, never commit secrets, and
+use the Sanity `development` dataset for anything you create or test.
