@@ -23,6 +23,7 @@ npm run dev
 ```
 
 - Site: http://localhost:3000
+- Brand Kit (PDF → Markdown zip): http://localhost:3000/brand-kit
 - Studio (content editor): http://localhost:3000/studio
 
 ## Content

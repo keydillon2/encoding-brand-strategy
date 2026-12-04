@@ -38,6 +38,15 @@ export default function Home() {
         <p className="mt-2 text-zinc-600 dark:text-zinc-400">
           An open-source tool to design software and prototypes.
         </p>
+        <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
+          <Link className="underline underline-offset-4" href="/brand-kit">
+            Brand Kit
+          </Link>
+          {' · '}
+          <Link className="underline underline-offset-4" href="/studio">
+            Studio
+          </Link>
+        </p>
       </header>
       <Suspense fallback={<p className="text-zinc-500">Loading projects…</p>}>
         <ProjectList />
