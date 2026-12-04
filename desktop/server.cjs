@@ -39,26 +39,31 @@ async function waitForServer(port, { timeoutMs = 90_000 } = {}) {
   return false
 }
 
-/** Run a Node script using Electron's binary as Node (ELECTRON_RUN_AS_NODE). */
-function spawnNode(scriptArgs, opts = {}) {
-  return spawn(process.execPath, scriptArgs, {
-    ...opts,
-    env: {
-      ...process.env,
-      ...opts.env,
-      ELECTRON_RUN_AS_NODE: '1',
-    },
-  })
+/** Prefer a real Node binary in dev so macOS doesn’t show a second Electron Dock tile. */
+function resolveDevNodeBinary() {
+  const candidates = [
+    process.env.NODE_BINARY,
+    '/opt/homebrew/bin/node',
+    '/usr/local/bin/node',
+  ].filter(Boolean)
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) return candidate
+    } catch {
+      /* ignore */
+    }
+  }
+  return null
 }
 
 /**
  * Ensure a Next.js server is serving Brand Kit.
- * - Dev (unpackaged): spawn `next dev` unless something already answers on the port.
- * - Packaged: spawn the Next standalone server from resources/next.
+ * - Dev (unpackaged): spawn `next dev` with system Node when available.
+ * - Packaged: Electron `utilityProcess` (no Dock icon) running standalone server.js.
  */
 async function ensureServer() {
   const port = DEFAULT_PORT
-  const { app } = require('electron')
+  const { app, utilityProcess } = require('electron')
 
   if (await probe(port)) {
     return { port, url: appUrl(port), child: null, reused: true }
@@ -68,15 +73,27 @@ async function ensureServer() {
 
   if (!app.isPackaged) {
     const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next')
-    child = spawnNode([nextBin, 'dev', '--port', String(port)], {
-      cwd: ROOT,
-      env: {
-        PORT: String(port),
-        BROWSER: 'none',
-        BRAND_KIT_DESKTOP: '1',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const nodeBin = resolveDevNodeBinary()
+    const env = {
+      ...process.env,
+      PORT: String(port),
+      BROWSER: 'none',
+      BRAND_KIT_DESKTOP: '1',
+    }
+    if (nodeBin) {
+      child = spawn(nodeBin, [nextBin, 'dev', '--port', String(port)], {
+        cwd: ROOT,
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } else {
+      // Fallback: Electron-as-Node (may briefly show a helper Dock tile on macOS).
+      child = spawn(process.execPath, [nextBin, 'dev', '--port', String(port)], {
+        cwd: ROOT,
+        env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    }
   } else {
     const standaloneDir = path.join(process.resourcesPath, 'next')
     const serverJs = path.join(standaloneDir, 'server.js')
@@ -85,14 +102,17 @@ async function ensureServer() {
         `Packaged Next server missing at ${serverJs}. Rebuild with npm run desktop:dist.`,
       )
     }
-    child = spawnNode([serverJs], {
+    // utilityProcess runs Node without a Dock icon (unlike ELECTRON_RUN_AS_NODE spawn).
+    child = utilityProcess.fork(serverJs, [], {
       cwd: standaloneDir,
       env: {
+        ...process.env,
         PORT: String(port),
         HOSTNAME: '127.0.0.1',
         NODE_ENV: 'production',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
+      serviceName: 'Brand Kit Engine',
     })
   }
 
