@@ -6,3 +6,8 @@ Follow AGENTS.md at the repo root. In short: work on a feature branch, run `npm 
 and `npm run build` before committing, push and open a PR with `gh pr create`, share the
 Vercel preview link, and let Dillon merge. Never push to `main`, never commit secrets, and
 use the Sanity `development` dataset for anything you create or test.
+
+The only Sanity project for this app is `zpznp62m`. Never create a new Sanity project,
+never run `sanity init`, and never scaffold a standalone studio — the studio is embedded
+at `/studio` with schema in `sanity/schemaTypes`. Never touch Sanity projects `7sgn2ssa`
+(portfolio) or `g0clfu2u` (deleted duplicate).
