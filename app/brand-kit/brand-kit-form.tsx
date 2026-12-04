@@ -63,7 +63,7 @@ export function BrandKitForm() {
           files: res.headers.get('X-Brand-Kit-Files') || undefined,
         })
         setStatus('done')
-        setMessage(`Downloaded ${downloadName}`)
+        setMessage(`Saved ${downloadName} to Downloads`)
       } catch (error) {
         setStatus('error')
         setMessage(error instanceof Error ? error.message : 'Something went wrong.')
