@@ -13,6 +13,7 @@ app.setName('Brand Kit')
 let mainWindow = null
 let nextChild = null
 let booting = false
+let ipcRegistered = false
 
 function logPath() {
   try {
@@ -129,6 +130,9 @@ async function showBootError(err) {
 }
 
 function registerIpc() {
+  // boot() can run more than once on macOS (whenReady + activate); handlers are once-only.
+  if (ipcRegistered) return
+  ipcRegistered = true
   ipcMain.handle('app:get-version', () => app.getVersion())
   ipcMain.handle('updater:check', () => checkForUpdates({ silent: false }))
 }
