@@ -1,3 +1,4 @@
+import { cleanupExtractedText, formatSectionMarkdown } from './cleanup'
 import type { BrandKitResult, BrandKitSection, BrandKitSectionId } from './types'
 
 type SectionDef = {
@@ -13,59 +14,53 @@ const SECTION_DEFS: SectionDef[] = [
     title: 'Overview',
     filename: '01-overview.md',
     keywords:
-      /\b(overview|about|introduction|intro|purpose|mission|vision|brand story|who we are|company)\b/i,
+      /\b(overview|about|introduction|intro|purpose|mission|vision|brand story|who we are|company|background|discovery|job to be done|audiences?|perception|blueprint|what it is|what it isn.?t)\b/i,
   },
   {
     id: 'voice',
     title: 'Voice & Tone',
     filename: '02-voice-and-tone.md',
     keywords:
-      /\b(voice|tone|personality|writing style|language|verbal|how we sound)\b/i,
+      /\b(voice|tone|personality|writing style|language|verbal|how we sound|bringing this to life|assured|present)\b/i,
   },
   {
     id: 'messaging',
     title: 'Messaging',
     filename: '03-messaging.md',
     keywords:
-      /\b(messaging|message|tagline|positioning|value proposition|elevator|pillars?|narrative|proof points?)\b/i,
+      /\b(messaging|message|tagline|positioning|value proposition|elevator|pillars?|narrative|proof points?|reasons to believe|friction[- ]free)\b/i,
   },
   {
     id: 'visual',
     title: 'Visual Identity',
     filename: '04-visual-identity.md',
     keywords:
-      /\b(visual|identity|logo|color|colour|palette|typography|typeface|font|imagery|iconography|photography)\b/i,
+      /\b(visual(?:\s+identity)?|logo|color|colour|palette|typography|typeface|font|imagery|iconography|photography|brand templates?)\b/i,
   },
   {
     id: 'guidelines',
     title: 'Guidelines',
     filename: '05-guidelines.md',
     keywords:
-      /\b(guidelines?|usage|application|rules?|standards?|best practices?|clear\s*space|minimum size)\b/i,
+      /\b(guidelines?|usage|application|do'?s and don'?ts|rules?|standards?|best practices?|clear\s*space|minimum size)\b/i,
   },
 ]
-
-function cleanExtractedText(text: string): string {
-  return text
-    .replace(/\r\n/g, '\n')
-    .replace(/\f/g, '\n')
-    .replace(/^--\s*\d+\s+of\s+\d+\s*--$/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
 
 function isLikelyHeading(line: string): boolean {
   const trimmed = line.trim()
   if (!trimmed || trimmed.length > 90) return false
+  // Numbered / bulleted rows are content, not section switches
+  if (/^(?:[+\-•●▪◦*]|\d+[.)])\s+/.test(trimmed)) return false
+  if (/^##\s+/.test(trimmed)) return true
   if (/[.!?]$/.test(trimmed) && trimmed.split(/\s+/).length > 8) return false
-  if (/^(#{1,6}\s+|chapter\s+\d+|section\s+\d+|\d+[\.\)]\s+)/i.test(trimmed)) return true
+  if (/^(#{1,6}\s+|chapter\s+\d+|section\s+\d+)/i.test(trimmed)) return true
   if (trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed) && trimmed.length >= 3) {
     return true
   }
-  const words = trimmed.split(/\s+/)
+  const words = trimmed.replace(/:$/, '').split(/\s+/)
   if (
     words.length <= 8 &&
-    words.every((w) => /^[A-Z0-9]/.test(w) || /^(and|of|the|for|to|&)$/i.test(w))
+    words.every((w) => /^[A-Z0-9#]/.test(w) || /^(and|of|the|for|to|in|a|an|&|x)$/i.test(w))
   ) {
     return words.filter((w) => /^[A-Z]/.test(w)).length >= 1
   }
@@ -84,14 +79,6 @@ function matchSection(heading: string): SectionDef | undefined {
   return SECTION_DEFS.find((def) => def.keywords.test(heading))
 }
 
-function toMarkdownBody(title: string, content: string, matched: boolean): string {
-  const cleaned = content.trim() || '_No matching content found in the source PDF._'
-  const note = matched
-    ? ''
-    : '\n\n> Auto-structured from PDF text. Review and refine before publishing.\n'
-  return `# ${title}\n${note}\n${cleaned}\n`
-}
-
 function brandLabel(sourceName: string, documentTitle?: string): string {
   return (
     documentTitle?.trim() ||
@@ -100,13 +87,17 @@ function brandLabel(sourceName: string, documentTitle?: string): string {
   )
 }
 
-export function structureBrandKit(input: {
+export type StructureOptions = {
   text: string
   sourceName: string
   pageCount: number
   documentTitle?: string
-}): BrandKitResult {
-  const text = cleanExtractedText(input.text)
+}
+
+export function structureBrandKit(input: StructureOptions): BrandKitResult & {
+  cleanupStats?: ReturnType<typeof cleanupExtractedText>['stats']
+} {
+  const { text, stats: cleanupStats } = cleanupExtractedText(input.text)
   const buckets = new Map<Exclude<BrandKitSectionId, 'source' | 'readme'>, string[]>()
   for (const def of SECTION_DEFS) buckets.set(def.id, [])
 
@@ -129,13 +120,18 @@ export function structureBrandKit(input: {
       continue
     }
 
-    if (isLikelyHeading(trimmed)) {
-      const heading = normalizeHeading(trimmed)
+    // Headings may already be "## Foo" after cleanup formatting of raw text —
+    // structure runs on cleaned prose (not yet section-formatted), so detect both.
+    const headingCandidate = trimmed.replace(/^##\s+/, '')
+    if (isLikelyHeading(trimmed) || isLikelyHeading(headingCandidate)) {
+      const heading = normalizeHeading(headingCandidate)
       const matched = matchSection(heading)
       if (matched) {
         flush()
         current = matched.id
         sawAnyMatch = true
+        // Keep the heading inside the section for context
+        buffer.push(`## ${heading}`)
         continue
       }
     }
@@ -156,7 +152,7 @@ export function structureBrandKit(input: {
       title: def.title,
       filename: def.filename,
       matched,
-      body: toMarkdownBody(def.title, parts.join('\n\n'), matched),
+      body: formatSectionMarkdown(def.title, parts.join('\n\n'), matched),
     }
   })
 
@@ -165,7 +161,7 @@ export function structureBrandKit(input: {
     title: 'Source Extract',
     filename: '99-source-extract.md',
     matched: true,
-    body: toMarkdownBody(
+    body: formatSectionMarkdown(
       'Source Extract',
       `Extracted from \`${input.sourceName}\` (${input.pageCount} page${input.pageCount === 1 ? '' : 's'}).\n\n${text}`,
       true,
@@ -189,7 +185,12 @@ export function structureBrandKit(input: {
     '',
     '1. Skim each Markdown file and tighten wording for your team.',
     '2. Drop visual assets (logos, swatches) beside these files as needed.',
-    '3. Keep `99-source-extract.md` as an audit trail of the PDF text.',
+    '3. Keep `99-source-extract.md` as an audit trail of the cleaned PDF text.',
+    '',
+    '## Cleanup',
+    '',
+    'Text was normalized with a local heuristic pipeline (soft-wrap reflow, page-marker removal, section formatting).',
+    'Optional LLM polish: set `BRAND_KIT_LLM_POLISH=1` plus `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `AI_GATEWAY_API_KEY`.',
     '',
   ].join('\n')
 
@@ -206,5 +207,6 @@ export function structureBrandKit(input: {
     pageCount: input.pageCount,
     sections: [readmeSection, ...contentSections, sourceSection],
     generatedAt: new Date().toISOString(),
+    cleanupStats,
   }
 }

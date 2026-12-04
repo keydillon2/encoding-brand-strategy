@@ -2,6 +2,7 @@ import {
   brandKitDownloadName,
   extractPdfText,
   packageBrandKitZip,
+  polishBrandKit,
   structureBrandKit,
 } from '@/lib/brand-kit'
 
@@ -35,12 +36,13 @@ export async function POST(request: Request) {
   try {
     const buffer = new Uint8Array(await file.arrayBuffer())
     const extracted = await extractPdfText(buffer)
-    const kit = structureBrandKit({
+    const structured = structureBrandKit({
       text: extracted.text,
       sourceName: file.name || 'brand.pdf',
       pageCount: extracted.pageCount,
       documentTitle: extracted.title,
     })
+    const { kit, mode: cleanupMode } = await polishBrandKit(structured)
     const zipBytes = await packageBrandKitZip(kit)
     const filename = brandKitDownloadName(kit.sourceName)
 
@@ -51,6 +53,7 @@ export async function POST(request: Request) {
         'Content-Disposition': `attachment; filename="${filename}"`,
         'X-Brand-Kit-Pages': String(kit.pageCount),
         'X-Brand-Kit-Files': String(kit.sections.length),
+        'X-Brand-Kit-Cleanup': cleanupMode,
       },
     })
   } catch (error) {

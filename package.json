@@ -16,7 +16,9 @@
     "desktop:smoke-update": "node desktop/scripts/ensure-electron.cjs && electron . --smoke-update",
     "desktop:prepare": "npm run build && node desktop/scripts/prepare-next-standalone.cjs",
     "desktop:dist": "npm run desktop:prepare && electron-builder --mac",
-    "desktop:dir": "npm run desktop:prepare && electron-builder --mac --dir"
+    "desktop:dir": "npm run desktop:prepare && electron-builder --mac --dir",
+    "brand-kit:cleanup-demo": "npx --yes tsx scripts/brand-kit-cleanup-demo.mts",
+    "brand-kit:smoke": "node scripts/brand-kit-smoke.mjs"
   },
   "dependencies": {
     "electron-updater": "6.6.2",

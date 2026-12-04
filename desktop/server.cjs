@@ -63,7 +63,7 @@ function resolveDevNodeBinary() {
  */
 async function ensureServer() {
   const port = DEFAULT_PORT
-  const { app, utilityProcess } = require('electron')
+  const { app } = require('electron')
 
   if (await probe(port)) {
     return { port, url: appUrl(port), child: null, reused: true }
@@ -102,18 +102,28 @@ async function ensureServer() {
         `Packaged Next server missing at ${serverJs}. Rebuild with npm run desktop:dist.`,
       )
     }
-    // utilityProcess runs Node without a Dock icon (unlike ELECTRON_RUN_AS_NODE spawn).
-    child = utilityProcess.fork(serverJs, [], {
-      cwd: standaloneDir,
-      env: {
-        ...process.env,
-        PORT: String(port),
-        HOSTNAME: '127.0.0.1',
-        NODE_ENV: 'production',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-      serviceName: 'Brand Kit Engine',
-    })
+    // Prefer a real Node binary (no Dock tile). utilityProcess.fork looked clean but
+    // returned empty 500s on multipart PDF uploads; ELECTRON_RUN_AS_NODE is the fallback.
+    const nodeBin = resolveDevNodeBinary()
+    const env = {
+      ...process.env,
+      PORT: String(port),
+      HOSTNAME: '127.0.0.1',
+      NODE_ENV: 'production',
+    }
+    if (nodeBin) {
+      child = spawn(nodeBin, [serverJs], {
+        cwd: standaloneDir,
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } else {
+      child = spawn(process.execPath, [serverJs], {
+        cwd: standaloneDir,
+        env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    }
   }
 
   let childExit = null
