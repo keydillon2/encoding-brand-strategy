@@ -16,6 +16,21 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+# What this repo is
+
+encoding-brand-strategy is the public index/catalog of Dillon's apps. It is not a
+copy of the personal site (dillonkey.com, Vercel project `dillon-portfolio`, Sanity
+`7sgn2ssa`) and not a monorepo — it lists apps and does not run them.
+
+Each app lives in its own repo (`signal-desk` is the pattern: own repo, GitHub
+Actions release). Web apps get their own Vercel project on the same team; desktop
+apps don't. An app gets its own new Free Sanity project only if it needs an editor;
+never add datasets to `zpznp62m` (the plan allows 2, and both are already used).
+
+Planned next step: extend the `project` schema with status (`idea` / `building` /
+`live`), kind (`web` / `desktop`), `repoUrl`, `liveUrl`, and stack, and add
+`/apps/[slug]`.
+
 # Working rules for Grok Build (and any coding agent)
 
 Dillon owns this repo and decides what ships. These rules keep the loop safe:

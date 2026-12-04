@@ -11,3 +11,5 @@ The only Sanity project for this app is `zpznp62m`. Never create a new Sanity pr
 never run `sanity init`, and never scaffold a standalone studio — the studio is embedded
 at `/studio` with schema in `sanity/schemaTypes`. Never touch Sanity projects `7sgn2ssa`
 (portfolio) or `g0clfu2u` (deleted duplicate).
+
+This repo is the public app catalog, not dillonkey.com and not a monorepo: it lists apps and does not run them. Never add datasets to `zpznp62m`.
