@@ -42,6 +42,9 @@ export default function Home() {
       <Suspense fallback={<p className="text-zinc-500">Loading projects…</p>}>
         <ProjectList />
       </Suspense>
+      <footer className="mt-auto border-t border-zinc-200 pt-6 text-sm text-zinc-500 dark:border-zinc-800">
+        Built with Grok Build · Next.js · Sanity · Vercel
+      </footer>
     </main>
   )
 }
