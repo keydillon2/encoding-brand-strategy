@@ -96,24 +96,33 @@ async function ensureServer() {
     })
   }
 
+  let childExit = null
+  const stderrChunks = []
+
   child.stdout?.on('data', (buf) => {
     process.stdout.write(`[next] ${buf}`)
   })
   child.stderr?.on('data', (buf) => {
+    stderrChunks.push(Buffer.from(buf))
     process.stderr.write(`[next] ${buf}`)
   })
   child.on('exit', (code, signal) => {
+    childExit = { code, signal }
     console.log(`[next] exited code=${code} signal=${signal}`)
   })
 
-  const ready = await waitForServer(port)
+  const ready = await waitForServer(port, { timeoutMs: 30_000 })
   if (!ready) {
     try {
       child.kill()
     } catch {
       /* ignore */
     }
-    throw new Error(`Next.js did not become ready on port ${port}`)
+    const stderr = Buffer.concat(stderrChunks).toString('utf8').trim()
+    const exitHint = childExit
+      ? `Next process exited (code=${childExit.code}, signal=${childExit.signal}).`
+      : `Next.js did not become ready on port ${port} within 30s.`
+    throw new Error(stderr ? `${exitHint}\n\n${stderr}` : exitHint)
   }
 
   return { port, url: appUrl(port), child, reused: false }

@@ -56,13 +56,24 @@
       "package.json",
       "!desktop/scripts/**/*",
       "!desktop/README.md",
-      "!**/{.next,desktop-dist,out,coverage}/**"
+      "!**/{.next,desktop-dist,desktop-pack,out,coverage}/**"
     ],
     "asar": true,
+    "afterPack": "desktop/scripts/after-pack.cjs",
     "extraResources": [
       {
-        "from": ".next/standalone",
-        "to": "next"
+        "from": "desktop-pack/next",
+        "to": "next",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "desktop-pack/next/node_modules",
+        "to": "next/node_modules",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "mac": {
@@ -82,7 +93,7 @@
           ]
         }
       ],
-      "hardenedRuntime": true,
+      "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "identity": null
     },

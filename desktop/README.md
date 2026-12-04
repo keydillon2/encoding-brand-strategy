@@ -33,16 +33,24 @@ npm run desktop
 That opens the Electron window and boots Next if port 3847 is free. You can also
 run `npm run dev -- --port 3847` in another terminal; the shell will reuse it.
 
-### Install a packaged build
+### Install a packaged build (Dock-pinnable)
 
 ```sh
-npm run desktop:dist
-# → desktop-dist/Brand Kit-0.1.0-arm64.dmg (and zip)
-open "desktop-dist/Brand Kit-0.1.0-arm64.dmg"
+npm run desktop:dir
+# → desktop-dist/mac-arm64/Brand Kit.app
+cp -R "desktop-dist/mac-arm64/Brand Kit.app" /Applications/
+open -a "Brand Kit"
 ```
 
-Drag **Brand Kit** into Applications. Until Apple signing/notarization is wired,
-first launch may need **right-click → Open** (Gatekeeper).
+Or `npm run desktop:dist` for a `.dmg`/`.zip`. Pin via Dock → right-click →
+**Options → Keep in Dock**.
+
+Until Apple signing/notarization is wired, first launch may need
+**right-click → Open** (Gatekeeper).
+
+If the Dock icon appears with no window, the local Next server failed to start
+(an error dialog should show). Rebuild with `npm run desktop:dir` and re-copy
+to `/Applications`.
 
 ## What “Check for Updates…” does today
 

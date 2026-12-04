@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     // Electron main process is plain CommonJS (require) by design:
     "desktop/**/*.cjs",
     "desktop-dist/**",
+    "desktop-pack/**",
   ]),
 ]);
 
