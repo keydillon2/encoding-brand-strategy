@@ -2,7 +2,7 @@
  * Offline cleanup demo (no Next server): extract PDF → structure → write Markdown folder.
  *
  *   node --experimental-strip-types --experimental-transform-types \
- *     scripts/brand-kit-cleanup-demo.mts [pdf] [outDir]
+ *     scripts/brand-kit-cleanup-demo.mts path/to.pdf [outDir]
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -11,10 +11,12 @@ import { structureBrandKit } from '../lib/brand-kit/structure'
 import { polishBrandKit } from '../lib/brand-kit/polish'
 import { packageBrandKitZip, brandKitDownloadName } from '../lib/brand-kit/zip'
 
-const DEFAULT_PDF =
-  '/Users/dillon/Documents/Career/PORTFOLIO FILES/03 - Images/HSFT/02_Source_Materials/HedgeServ_Blueprint_Approved.pdf'
+const pdfArg = process.argv[2]
+if (!pdfArg) {
+  throw new Error('Usage: scripts/brand-kit-cleanup-demo.mts path/to.pdf [outDir]')
+}
 
-const pdfPath = path.resolve(process.argv[2] || DEFAULT_PDF)
+const pdfPath = path.resolve(pdfArg)
 const outDir = path.resolve(
   process.argv[3] || path.join(process.cwd(), '.artifacts', 'brand-kit-cleanup-demo'),
 )

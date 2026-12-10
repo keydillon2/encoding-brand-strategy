@@ -44,6 +44,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Brand Kit exports (client decks stay on disk, out of git)
+/brand-kits/**
+!/brand-kits/.gitkeep
+
 # vercel / local env
 .vercel
 .env*

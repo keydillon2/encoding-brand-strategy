@@ -8,6 +8,7 @@
  * On any failure or missing config, returns the heuristic input unchanged.
  */
 
+import { llmComplete, resolveLlmConfig, type LlmConfig } from './llm'
 import type { BrandKitResult, BrandKitSection } from './types'
 
 export type PolishMode = 'heuristic' | 'llm'
@@ -25,38 +26,8 @@ export function llmPolishEnabled(): boolean {
   return flag === '1' || flag === 'true' || flag === 'yes' || flag === 'on'
 }
 
-function resolveLlmConfig():
-  | { provider: 'openai-compatible'; apiKey: string; baseUrl: string; model: string }
-  | { provider: 'anthropic'; apiKey: string; model: string }
-  | null {
-  const openai = process.env.OPENAI_API_KEY?.trim()
-  const gateway = process.env.AI_GATEWAY_API_KEY?.trim()
-  const anthropic = process.env.ANTHROPIC_API_KEY?.trim()
-  const model =
-    process.env.BRAND_KIT_LLM_MODEL?.trim() ||
-    (anthropic && !openai && !gateway ? 'claude-haiku-4-5-20251001' : 'gpt-4o-mini')
-
-  if (openai || gateway) {
-    return {
-      provider: 'openai-compatible',
-      apiKey: (openai || gateway) as string,
-      baseUrl: (
-        process.env.BRAND_KIT_LLM_BASE_URL?.trim() ||
-        (gateway ? 'https://ai-gateway.vercel.sh/v1' : 'https://api.openai.com/v1')
-      ).replace(/\/$/, ''),
-      model: process.env.BRAND_KIT_LLM_MODEL?.trim() || (gateway ? 'openai/gpt-4o-mini' : model),
-    }
-  }
-
-  if (anthropic) {
-    return {
-      provider: 'anthropic',
-      apiKey: anthropic,
-      model,
-    }
-  }
-
-  return null
+function activeConfig(): LlmConfig | null {
+  return resolveLlmConfig()
 }
 
 /** Apply optional LLM polish; always safe to call. */
@@ -65,7 +36,7 @@ export async function polishBrandKit(kit: BrandKitResult): Promise<PolishResult>
     return { kit, mode: 'heuristic', reason: 'BRAND_KIT_LLM_POLISH not enabled' }
   }
 
-  const config = resolveLlmConfig()
+  const config = activeConfig()
   if (!config) {
     return {
       kit,
@@ -119,80 +90,7 @@ async function polishSectionBody(
     section.body,
   ].join('\n')
 
-  if (config.provider === 'anthropic') {
-    return anthropicComplete(config.apiKey, config.model, system, user)
-  }
-  return openaiCompatibleComplete(config.baseUrl, config.apiKey, config.model, system, user)
-}
-
-async function openaiCompatibleComplete(
-  baseUrl: string,
-  apiKey: string,
-  model: string,
-  system: string,
-  user: string,
-): Promise<string> {
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
-  })
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error(`LLM HTTP ${res.status}: ${detail.slice(0, 200)}`)
-  }
-
-  const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>
-  }
-  const content = data.choices?.[0]?.message?.content?.trim()
-  if (!content) throw new Error('LLM returned empty content')
-  return stripCodeFence(content)
-}
-
-async function anthropicComplete(
-  apiKey: string,
-  model: string,
-  system: string,
-  user: string,
-): Promise<string> {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 4096,
-      temperature: 0.2,
-      system,
-      messages: [{ role: 'user', content: user }],
-    }),
-  })
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error(`Anthropic HTTP ${res.status}: ${detail.slice(0, 200)}`)
-  }
-
-  const data = (await res.json()) as {
-    content?: Array<{ type?: string; text?: string }>
-  }
-  const text = data.content?.find((b) => b.type === 'text')?.text?.trim()
-  if (!text) throw new Error('Anthropic returned empty content')
+  const text = await llmComplete(config, system, user, { temperature: 0.2 })
   return stripCodeFence(text)
 }
 

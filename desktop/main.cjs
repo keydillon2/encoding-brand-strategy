@@ -92,17 +92,25 @@ function createWindow() {
   )
 }
 
+function brandKitsDir() {
+  const dir = app.isPackaged
+    ? path.join(app.getPath('documents'), 'Brand Kit')
+    : path.join(__dirname, '..', 'brand-kits')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
 function configureDownloads() {
-  const downloadsDir = app.getPath('downloads')
+  const kitsDir = brandKitsDir()
   try {
-    session.defaultSession.setDownloadPath(downloadsDir)
+    session.defaultSession.setDownloadPath(kitsDir)
   } catch (err) {
     bootLog(`setDownloadPath failed: ${err?.message || err}`)
   }
 
   session.defaultSession.on('will-download', (_event, item) => {
     const name = item.getFilename() || 'brand-kit.zip'
-    const target = path.join(downloadsDir, name)
+    const target = path.join(kitsDir, name)
     item.setSavePath(target)
     item.once('done', (_e, state) => {
       bootLog(`download ${state}: ${target}`)

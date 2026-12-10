@@ -40,6 +40,16 @@ async function waitForServer(port, { timeoutMs = 90_000 } = {}) {
 }
 
 /** Prefer a real Node binary in dev so macOS doesn’t show a second Electron Dock tile. */
+/** pdfjs holds a large deck in memory. Give the local server room for a 300 MB PDF. */
+function withPdfHeap(env) {
+  const existing = env.NODE_OPTIONS || ''
+  if (existing.includes('max-old-space-size')) return env
+  return {
+    ...env,
+    NODE_OPTIONS: `${existing} --max-old-space-size=8192`.trim(),
+  }
+}
+
 function resolveDevNodeBinary() {
   const candidates = [
     process.env.NODE_BINARY,
@@ -74,12 +84,12 @@ async function ensureServer() {
   if (!app.isPackaged) {
     const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next')
     const nodeBin = resolveDevNodeBinary()
-    const env = {
+    const env = withPdfHeap({
       ...process.env,
       PORT: String(port),
       BROWSER: 'none',
       BRAND_KIT_DESKTOP: '1',
-    }
+    })
     if (nodeBin) {
       child = spawn(nodeBin, [nextBin, 'dev', '--port', String(port)], {
         cwd: ROOT,
@@ -105,12 +115,12 @@ async function ensureServer() {
     // Prefer a real Node binary (no Dock tile). utilityProcess.fork looked clean but
     // returned empty 500s on multipart PDF uploads; ELECTRON_RUN_AS_NODE is the fallback.
     const nodeBin = resolveDevNodeBinary()
-    const env = {
+    const env = withPdfHeap({
       ...process.env,
       PORT: String(port),
       HOSTNAME: '127.0.0.1',
       NODE_ENV: 'production',
-    }
+    })
     if (nodeBin) {
       child = spawn(nodeBin, [serverJs], {
         cwd: standaloneDir,

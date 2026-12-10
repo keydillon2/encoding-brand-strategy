@@ -3,22 +3,23 @@
  * Smoke: PDF → brand-kit zip via local API (or direct lib if NEXT is up).
  *
  * Usage:
- *   node scripts/brand-kit-smoke.mjs [path/to.pdf] [out.zip]
- *
- * Defaults to HedgeServ blueprint if present on Dillon's machine.
+ *   node scripts/brand-kit-smoke.mjs path/to.pdf [out.zip]
  */
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 
-const DEFAULT_PDF =
-  '/Users/dillon/Documents/Career/PORTFOLIO FILES/03 - Images/HSFT/02_Source_Materials/HedgeServ_Blueprint_Approved.pdf'
+const pdfArg = process.argv[2]
+if (!pdfArg) {
+  console.error('Usage: node scripts/brand-kit-smoke.mjs path/to.pdf [out.zip]')
+  process.exit(1)
+}
 
-const pdfPath = path.resolve(process.argv[2] || DEFAULT_PDF)
+const pdfPath = path.resolve(pdfArg)
 const outZip =
   process.argv[3] ||
-  path.join(process.env.HOME || '.', 'Downloads', 'hedgeserv_blueprint_approved-brand-kit-cleanup-smoke.zip')
+  path.join(process.cwd(), 'brand-kits', `${path.basename(pdfPath, path.extname(pdfPath))}-smoke.zip`)
 
 if (!fs.existsSync(pdfPath)) {
   console.error(`PDF not found: ${pdfPath}`)

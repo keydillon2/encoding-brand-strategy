@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BrandKitForm } from './brand-kit-form'
+import { DesktopUpdateButton } from './desktop-update-button'
 
 export const metadata: Metadata = {
   title: 'Brand Kit · Encoding Brand Strategy',
@@ -15,6 +16,7 @@ export default function BrandKitPage() {
         <nav className="brand-kit-nav">
           <Link href="/">Catalog</Link>
           <Link href="/studio">Studio</Link>
+          <DesktopUpdateButton />
         </nav>
 
         <header className="brand-kit-hero">
