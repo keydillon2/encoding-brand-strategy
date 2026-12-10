@@ -104,6 +104,31 @@ local packs stay unsigned.
 Until those exist, the update *plumbing* works; distribution still needs the
 right-click Open workaround. Do **not** commit `.p12` / notary keys.
 
+## Markdown cleanup (PDF → zip)
+
+After PDF text extract and before zip, Brand Kit runs a **local heuristic**
+pipeline (`lib/brand-kit/cleanup.ts`): soft-wrap reflow, page-marker removal,
+section heading/list formatting. Response header `X-Brand-Kit-Cleanup` is
+`heuristic` or `llm`.
+
+Optional LLM polish (off by default):
+
+```sh
+# .env.local
+BRAND_KIT_LLM_POLISH=1
+OPENAI_API_KEY=…          # or ANTHROPIC_API_KEY / AI_GATEWAY_API_KEY
+# BRAND_KIT_LLM_MODEL=gpt-4o-mini
+```
+
+Without a key (or with the flag off) the heuristic path is used unchanged.
+
+Offline demo / regenerate sample:
+
+```sh
+npm run brand-kit:cleanup-demo -- "/path/to/brand.pdf"
+# → .artifacts/brand-kit-cleanup-demo/*.md + zip
+```
+
 ## Sanity
 
 Unchanged: project `zpznp62m`, datasets `development` / `production`. No new

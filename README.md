@@ -1,8 +1,29 @@
 # Encoding Brand Strategy
 
-An open-source tool to design software and prototypes.
+An open-source tool to turn a brand-strategy PDF into a Markdown kit an agent can follow.
+Licensed under [MIT](./LICENSE).
 
-Built with Next.js (App Router, TypeScript, Tailwind) and Sanity, deployed on Vercel.
+Built with Next.js (App Router, TypeScript, Tailwind). The catalog uses Sanity.
+Brand Kit itself only needs Node.
+
+## Run Brand Kit
+
+```sh
+git clone https://github.com/keydillon2/encoding-brand-strategy.git
+cd encoding-brand-strategy
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000/brand-kit, drop a PDF, and download the zip.
+The server also writes that zip to `brand-kits/` in the project. That folder is gitignored, so source decks stay on the machine that generated them.
+
+Finished thoughts are written into the kit when `.env.local` has one of `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `AI_GATEWAY_API_KEY`. The key belongs to whoever runs the server. Nothing in the repo calls a model on your behalf. With no key, Generate still returns the ordered extract.
+
+On a Mac, `npm run desktop` opens the same screen in its own window. That shell is optional.
+
+A hosted deploy can run the same page. Set the key in the host’s environment. Very large PDFs are a local run: the desktop server accepts files up to 300 MB.
 
 ## How changes ship
 
@@ -14,7 +35,7 @@ Built with Next.js (App Router, TypeScript, Tailwind) and Sanity, deployed on Ve
 
 Working rules for agents are in [AGENTS.md](./AGENTS.md).
 
-## Local setup
+## Local setup for this repo
 
 ```sh
 npm install

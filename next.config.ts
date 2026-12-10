@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
+  // Next clones request bodies at 10 MB by default. Brand Kit accepts 300 MB PDFs
+  // on the local desktop server; without this, dev truncates the file and parsing fails.
+  experimental: {
+    proxyClientMaxBodySize: "300mb",
+  },
   // pdfjs loads its worker via a dynamic path; NFT often drops it unless listed.
   outputFileTracingIncludes: {
     "/api/brand-kit": [

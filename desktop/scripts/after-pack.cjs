@@ -72,4 +72,26 @@ exports.default = async function afterPack(context) {
     throw new Error(`[after-pack] Still missing pdfjs worker at ${worker}`)
   }
   console.log('[after-pack] pdfjs worker OK:', worker)
+
+  const pdfParseCjs = path.join(
+    resourcesNext,
+    'node_modules',
+    'pdf-parse',
+    'dist',
+    'pdf-parse',
+    'cjs',
+    'index.cjs',
+  )
+  const sourcePdfParse = path.join(packNext, 'node_modules', 'pdf-parse')
+  if (!fs.existsSync(pdfParseCjs)) {
+    if (!fs.existsSync(path.join(sourcePdfParse, 'package.json'))) {
+      throw new Error(`[after-pack] Missing pdf-parse at ${sourcePdfParse}`)
+    }
+    ensureDirCopy(sourcePdfParse, path.join(resourcesNext, 'node_modules', 'pdf-parse'))
+    console.warn('[after-pack] Restored full pdf-parse into packaged app')
+  }
+  if (!fs.existsSync(pdfParseCjs)) {
+    throw new Error(`[after-pack] Still missing pdf-parse CJS at ${pdfParseCjs}`)
+  }
+  console.log('[after-pack] pdf-parse CJS OK:', pdfParseCjs)
 }

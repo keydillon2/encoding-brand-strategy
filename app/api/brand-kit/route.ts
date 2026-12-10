@@ -3,9 +3,10 @@ import {
   extractPdfText,
   packageBrandKitZip,
   structureBrandKit,
+  writeBrandKitZip,
 } from '@/lib/brand-kit'
-
-const MAX_BYTES = 12 * 1024 * 1024 // 12 MB
+import { composeAgentKit } from '@/lib/brand-kit/thoughts'
+import { MAX_PDF_BYTES, MAX_PDF_LABEL } from '@/lib/brand-kit/limits'
 
 export async function POST(request: Request) {
   let form: FormData
@@ -28,21 +29,23 @@ export async function POST(request: Request) {
     return Response.json({ error: 'The uploaded file is empty.' }, { status: 400 })
   }
 
-  if (file.size > MAX_BYTES) {
-    return Response.json({ error: 'PDF must be 12 MB or smaller.' }, { status: 413 })
+  if (file.size > MAX_PDF_BYTES) {
+    return Response.json({ error: `PDF must be ${MAX_PDF_LABEL} or smaller.` }, { status: 413 })
   }
 
   try {
     const buffer = new Uint8Array(await file.arrayBuffer())
     const extracted = await extractPdfText(buffer)
-    const kit = structureBrandKit({
+    const structured = structureBrandKit({
       text: extracted.text,
       sourceName: file.name || 'brand.pdf',
       pageCount: extracted.pageCount,
       documentTitle: extracted.title,
     })
+    const { kit, mode: cleanupMode } = await composeAgentKit(structured)
     const zipBytes = await packageBrandKitZip(kit)
     const filename = brandKitDownloadName(kit.sourceName)
+    writeBrandKitZip(filename, zipBytes)
 
     return new Response(Buffer.from(zipBytes), {
       status: 200,
@@ -51,6 +54,8 @@ export async function POST(request: Request) {
         'Content-Disposition': `attachment; filename="${filename}"`,
         'X-Brand-Kit-Pages': String(kit.pageCount),
         'X-Brand-Kit-Files': String(kit.sections.length),
+        'X-Brand-Kit-Cleanup': cleanupMode,
+        'X-Brand-Kit-Dir': 'brand-kits',
       },
     })
   } catch (error) {

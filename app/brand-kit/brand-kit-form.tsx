@@ -1,6 +1,12 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
+import { MAX_PDF_BYTES, MAX_PDF_LABEL } from '@/lib/brand-kit/limits'
+
+function formatBytes(bytes: number) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
 
 type Status = 'idle' | 'ready' | 'working' | 'done' | 'error'
 
@@ -25,6 +31,12 @@ export function BrandKitForm() {
       setFile(null)
       setStatus('error')
       setMessage('Please drop a PDF file.')
+      return
+    }
+    if (next.size > MAX_PDF_BYTES) {
+      setFile(null)
+      setStatus('error')
+      setMessage(`PDF must be ${MAX_PDF_LABEL} or smaller.`)
       return
     }
     setFile(next)
@@ -63,7 +75,8 @@ export function BrandKitForm() {
           files: res.headers.get('X-Brand-Kit-Files') || undefined,
         })
         setStatus('done')
-        setMessage(`Saved ${downloadName} to Downloads`)
+        const savedDir = res.headers.get('X-Brand-Kit-Dir') || 'brand-kits'
+        setMessage(`Saved ${downloadName} in ${savedDir}`)
       } catch (error) {
         setStatus('error')
         setMessage(error instanceof Error ? error.message : 'Something went wrong.')
@@ -110,8 +123,8 @@ export function BrandKitForm() {
         </span>
         <span className="brand-kit-drop-hint">
           {file
-            ? `${(file.size / 1024).toFixed(0)} KB — click to replace`
-            : 'or click to browse · text PDFs up to 12 MB'}
+            ? `${formatBytes(file.size)} — click to replace`
+            : `or click to browse · text PDFs up to ${MAX_PDF_LABEL}`}
         </span>
       </button>
 
@@ -147,7 +160,7 @@ export function BrandKitForm() {
         </p>
       ) : (
         <p className="brand-kit-status muted">
-          Output: README, overview, voice, messaging, visual identity, guidelines, plus source extract — zipped.
+          Output: a zip in the project’s brand-kits folder. document.md follows the deck; the source extract keeps the original wording.
         </p>
       )}
     </div>

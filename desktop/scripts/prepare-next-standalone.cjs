@@ -60,8 +60,20 @@ fs.copyFileSync(
   path.join(packDir, 'node_modules', 'pdfjs-dist', 'package.json'),
 )
 
+// pdf-parse ships dual ESM/CJS; standalone NFT often keeps only `esm/`.
+// Mirror the full package so Node resolution (and pdfjs worker wiring) works.
+const pdfParseRoot = path.join(root, 'node_modules', 'pdf-parse')
+const packPdfParse = path.join(packDir, 'node_modules', 'pdf-parse')
+if (!fs.existsSync(path.join(pdfParseRoot, 'package.json'))) {
+  console.error('Missing pdf-parse at', pdfParseRoot)
+  process.exit(1)
+}
+fs.rmSync(packPdfParse, { recursive: true, force: true })
+fs.cpSync(pdfParseRoot, packPdfParse, { recursive: true })
+
 const packedNext = path.join(packDir, 'node_modules', 'next')
 const packedWorker = path.join(packPdfjsBuild, 'pdf.worker.mjs')
+const packedPdfParseCjs = path.join(packPdfParse, 'dist', 'pdf-parse', 'cjs', 'index.cjs')
 if (!fs.existsSync(packedNext)) {
   console.error('desktop-pack/next is missing node_modules/next after copy.')
   process.exit(1)
@@ -70,6 +82,11 @@ if (!fs.existsSync(packedWorker)) {
   console.error('desktop-pack/next is missing pdf.worker.mjs after copy.')
   process.exit(1)
 }
+if (!fs.existsSync(packedPdfParseCjs)) {
+  console.error('desktop-pack/next is missing pdf-parse CJS entry after copy.')
+  process.exit(1)
+}
 
 console.log('Prepared packable Next server at', packDir)
 console.log('pdfjs worker present:', packedWorker)
+console.log('pdf-parse CJS present:', packedPdfParseCjs)

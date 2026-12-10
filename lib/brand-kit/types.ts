@@ -1,11 +1,12 @@
 export type BrandKitSectionId =
   | 'readme'
+  | 'document'
+  | 'source'
   | 'overview'
   | 'voice'
   | 'messaging'
   | 'visual'
   | 'guidelines'
-  | 'source'
 
 export type BrandKitSection = {
   id: BrandKitSectionId
